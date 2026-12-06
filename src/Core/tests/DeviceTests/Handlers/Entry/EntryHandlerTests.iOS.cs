@@ -627,6 +627,57 @@ namespace Microsoft.Maui.DeviceTests
 			}, vsl1, vsl2, vsl3);
 		}
 
+		[Fact(DisplayName = "ReadOnly Entry Receives Touches But Does Not Begin Editing")]
+		public async Task ReadOnlyEntryReceivesTouchesButDoesNotBeginEditing()
+		{
+			var entry = new EntryStub
+			{
+				Text = "MAUI",
+				IsReadOnly = true
+			};
+
+			await AttachAndRun(entry, async (handler) =>
+			{
+				await AssertEventually(() => handler.PlatformView.IsLoaded());
+
+				Assert.True(handler.PlatformView.UserInteractionEnabled);
+				Assert.False(handler.PlatformView.BecomeFirstResponder());
+				Assert.False(handler.PlatformView.IsFirstResponder);
+
+				entry.IsReadOnly = false;
+				handler.UpdateValue(nameof(IEntry.IsReadOnly));
+
+				Assert.True(handler.PlatformView.BecomeFirstResponder());
+				await AssertEventually(() => handler.PlatformView.IsFirstResponder);
+
+				entry.IsReadOnly = true;
+				handler.UpdateValue(nameof(IEntry.IsReadOnly));
+
+				await AssertEventually(() => !handler.PlatformView.IsFirstResponder);
+				Assert.True(handler.PlatformView.UserInteractionEnabled);
+			});
+		}
+
+		[Fact(DisplayName = "InputTransparent Disables Touches On ReadOnly Entry")]
+		public async Task InputTransparentDisablesTouchesOnReadOnlyEntry()
+		{
+			var entry = new EntryStub
+			{
+				IsReadOnly = true,
+				InputTransparent = true
+			};
+
+			await AttachAndRun(entry, (handler) =>
+			{
+				Assert.False(handler.PlatformView.UserInteractionEnabled);
+
+				entry.InputTransparent = false;
+				handler.UpdateValue(nameof(IView.InputTransparent));
+
+				Assert.True(handler.PlatformView.UserInteractionEnabled);
+			});
+		}
+
 		[Fact]
 		public async Task NextMovesSkipsReadonlyFields()
 		{
@@ -973,8 +1024,11 @@ namespace Microsoft.Maui.DeviceTests
 		bool GetNativeIsSpellCheckEnabled(EntryHandler entryHandler) =>
 			GetNativeEntry(entryHandler).SpellCheckingType == UITextSpellCheckingType.Yes;
 
-		bool GetNativeIsReadOnly(EntryHandler entryHandler) =>
-			!GetNativeEntry(entryHandler).UserInteractionEnabled;
+		bool GetNativeIsReadOnly(EntryHandler entryHandler)
+		{
+			var platformEntry = GetNativeEntry(entryHandler);
+			return platformEntry.Delegate?.ShouldBeginEditing(platformEntry) == false;
+		}
 
 		bool GetNativeIsNumericKeyboard(EntryHandler entryHandler) =>
 			GetNativeEntry(entryHandler).KeyboardType == UIKeyboardType.DecimalPad;

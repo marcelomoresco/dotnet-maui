@@ -650,7 +650,7 @@ namespace Microsoft.Maui.Platform
 		{
 			// Interaction should not be disabled for an editor if it is set as read-only
 			// because this prevents users from scrolling the content inside an editor.
-			if (view is not IEditor && view is ITextInput textInput)
+			if (view is not IEditor && view is ITextInput textInput && platformView is not MauiTextField)
 			{
 				platformView.UpdateInputTransparent(textInput.IsReadOnly, view.InputTransparent);
 				return;

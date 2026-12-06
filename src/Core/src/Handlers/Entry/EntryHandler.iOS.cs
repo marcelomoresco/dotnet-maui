@@ -156,6 +156,7 @@ namespace Microsoft.Maui.Handlers
 				_virtualView = new(virtualView);
 
 				platformView.ShouldReturn += OnShouldReturn;
+				platformView.ShouldBeginEditing += OnShouldBeginEditing;
 				platformView.EditingDidBegin += OnEditingBegan;
 				platformView.EditingChanged += OnEditingChanged;
 				platformView.EditingDidEnd += OnEditingEnded;
@@ -175,6 +176,7 @@ namespace Microsoft.Maui.Handlers
 				_virtualView = null;
 
 				platformView.ShouldReturn -= OnShouldReturn;
+				platformView.ShouldBeginEditing -= OnShouldBeginEditing;
 				platformView.EditingDidBegin -= OnEditingBegan;
 				platformView.EditingChanged -= OnEditingChanged;
 				platformView.EditingDidEnd -= OnEditingEnded;
@@ -209,6 +211,9 @@ namespace Microsoft.Maui.Handlers
 
 				return false;
 			}
+
+			bool OnShouldBeginEditing(UITextField textField) =>
+				VirtualView?.IsReadOnly != true;
 
 			void OnEditingBegan(object? sender, EventArgs e)
 			{
