@@ -141,8 +141,8 @@ namespace Microsoft.Maui.Controls.Platform
 		void GestureDetector.IOnGestureListener.OnLongPress(MotionEvent e)
 		{
 			SetStartingPosition(e);
-			_dragAndDropGestureHandler.OnLongPress(e);
-			_longPressGestureHandler.OnLongPress(e);
+			_dragAndDropGestureHandler?.OnLongPress(e);
+			_longPressGestureHandler?.OnLongPress(e);
 		}
 
 		bool GestureDetector.IOnGestureListener.OnScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY)

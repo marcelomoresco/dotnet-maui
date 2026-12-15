@@ -63,6 +63,46 @@ namespace Microsoft.Maui.DeviceTests
 			});
 		}
 
+		[Fact(DisplayName = "Removing The View Before A Pending Long Press Does Not Throw")]
+		public async Task RemovingViewBeforePendingLongPressDoesNotThrow()
+		{
+			// https://github.com/dotnet/maui/issues/41779
+			EnsureHandlerCreated(builder =>
+			{
+				builder.ConfigureMauiHandlers(handlers =>
+				{
+					handlers.AddHandler<BoxView, BoxViewHandler>();
+					handlers.AddHandler<Grid, LayoutHandler>();
+				});
+			});
+
+			var boxView = new BoxView { WidthRequest = 100, HeightRequest = 100, Color = Colors.Red };
+			var layout = new Grid { boxView };
+			var dragStarted = false;
+
+			var dragGesture = new DragGestureRecognizer();
+			dragGesture.DragStarting += (sender, e) => dragStarted = true;
+			boxView.GestureRecognizers.Add(dragGesture);
+			boxView.GestureRecognizers.Add(new TapGestureRecognizer { NumberOfTapsRequired = 2 });
+
+			await CreateHandlerAndAddToWindow<LayoutHandler>(layout, async handler =>
+			{
+				var platformView = boxView.ToPlatform();
+				await platformView.WaitForLayoutOrNonZeroSize();
+				await Task.Delay(100);
+
+				// The press schedules a long press, then the view is removed before it fires
+				long downTime = global::Android.OS.SystemClock.UptimeMillis();
+				DispatchTouchEvent(platformView, downTime, downTime, MotionEventActions.Down, 50, 50);
+				layout.Remove(boxView);
+
+				await Task.Delay(ViewConfiguration.LongPressTimeout + 500);
+
+				Assert.False(dragStarted);
+				Assert.Null(boxView.Parent);
+			});
+		}
+
 		[Fact]
 		public async Task InputTransparentLayoutPassesTapsToParent()
 		{
