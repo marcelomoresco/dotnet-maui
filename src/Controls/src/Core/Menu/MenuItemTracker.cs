@@ -227,11 +227,15 @@ namespace Microsoft.Maui.Controls
 
 		void OnShellNavigating(object sender, ShellNavigatingEventArgs e)
 		{
-			TrackShellPage(null);
+			if (ReferenceEquals(sender, Target))
+				TrackShellPage(null);
 		}
 
 		void OnShellNavigated(object sender, ShellNavigatedEventArgs e)
 		{
+			if (!ReferenceEquals(sender, Target))
+				return;
+
 			TrackShellPage(((Shell)sender).GetCurrentShellPage());
 			EmitCollectionChanged();
 		}
