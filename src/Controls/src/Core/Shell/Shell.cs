@@ -1948,7 +1948,7 @@ namespace Microsoft.Maui.Controls
 			previousPage?.SendNavigatedFrom(new NavigatedFromEventArgs(CurrentPage, _navigationType));
 			PropagateSendNavigatedTo(previousPage);
 
-			CurrentPage?.PropertyChanged += OnCurrentPagePropertyChanged;
+			TrackCurrentPage(CurrentPage);
 
 			CurrentItem?.Handler?.UpdateValue(Shell.TabBarIsVisibleProperty.PropertyName);
 			(this.Window as Window)?.NotifyNavigationStateChanged();
@@ -1996,15 +1996,20 @@ namespace Microsoft.Maui.Controls
 
 		internal PropertyChangedEventHandler CurrentPagePropertyChanged;
 
+		WeakReference<Page> _trackedCurrentPage;
+
+		void TrackCurrentPage(Page page)
+		{
+			if (_trackedCurrentPage is not null && _trackedCurrentPage.TryGetTarget(out var tracked))
+				tracked.PropertyChanged -= OnCurrentPagePropertyChanged;
+			page?.PropertyChanged -= OnCurrentPagePropertyChanged;
+			_trackedCurrentPage = page is null ? null : new WeakReference<Page>(page);
+			page?.PropertyChanged += OnCurrentPagePropertyChanged;
+		}
+
 		internal void SetCurrentPageTracking(bool track)
 		{
-			var page = CurrentPage;
-			if (page is not null)
-			{
-				page.PropertyChanged -= OnCurrentPagePropertyChanged;
-				if (track)
-					page.PropertyChanged += OnCurrentPagePropertyChanged;
-			}
+			TrackCurrentPage(track ? CurrentPage : null);
 
 			if (Toolbar is ShellToolbar shellToolbar)
 			{

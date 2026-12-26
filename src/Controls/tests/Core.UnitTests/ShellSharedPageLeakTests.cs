@@ -1,4 +1,8 @@
 using System;
+using System.ComponentModel;
+using System.Linq;
+using System.Reflection;
+using System.Threading.Tasks;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -9,6 +13,16 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 	public class ShellSharedPageLeakTests : ShellTestBase
 	{
 		class SharedPage : ContentPage
+		{
+		}
+
+		class CountedPageA : ContentPage
+		{
+			public static int Created;
+			public CountedPageA() => Created++;
+		}
+
+		class CountedPageB : ContentPage
 		{
 		}
 
@@ -41,6 +55,112 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 			shellRef = new WeakReference(shell);
 			windowRef = new WeakReference(window);
 			((IWindow)window).Destroying();
+		}
+
+		[Fact]
+		public void PageIsReusedWhenSwitchingTabsAndBackInSingleWindow()
+		{
+			CountedPageA.Created = 0;
+			var services = new ServiceCollection();
+			services.AddTransient<CountedPageA>();
+			services.AddTransient<CountedPageB>();
+			var provider = services.BuildServiceProvider();
+
+			var handler = CreateHandler(provider);
+			var shell = new Shell();
+			var tabBar = new TabBar();
+			tabBar.Items.Add(new ShellContent { ContentTemplate = new DataTemplate(typeof(CountedPageA)) });
+			tabBar.Items.Add(new ShellContent { ContentTemplate = new DataTemplate(typeof(CountedPageB)) });
+			shell.Items.Add(tabBar);
+			var window = new Window(shell);
+			shell.Handler = handler;
+			handler.ClearReceivedCalls();
+			((IWindow)window).Created();
+
+			var first = GetShellPage(shell);
+			var item = shell.CurrentItem;
+			item.CurrentItem = item.Items[1];
+			GetShellPage(shell);
+			item.CurrentItem = item.Items[0];
+			var again = GetShellPage(shell);
+
+			Assert.True(ReferenceEquals(first, again), $"created={CountedPageA.Created}");
+			Assert.Equal(1, CountedPageA.Created);
+		}
+
+		[Fact]
+		public void RepeatedDestroyAndCreateDoesNotDuplicateCurrentPageSubscriptions()
+		{
+			var services = new ServiceCollection();
+			services.AddSingleton<SharedPage>();
+			var provider = services.BuildServiceProvider();
+			var page = provider.GetRequiredService<SharedPage>();
+
+			var window = CreateWindowWithSharedPage(provider, out var shell);
+			GetShellPage(shell);
+			((IWindow)window).Created();
+			var afterFirst = CountHandlersOwnedBy(page, shell);
+
+			for (int i = 0; i < 3; i++)
+			{
+				((IWindow)window).Destroying();
+				((IWindow)window).Created();
+			}
+
+			var afterRepeated = CountHandlersOwnedBy(page, shell);
+
+			Assert.True(afterFirst > 0);
+			Assert.Equal(afterFirst, afterRepeated);
+
+			((IWindow)window).Destroying();
+			Assert.Equal(0, CountHandlersOwnedBy(page, shell));
+
+			((IWindow)window).Created();
+			Assert.Equal(afterFirst, CountHandlersOwnedBy(page, shell));
+		}
+
+		[Fact]
+		public void PageSharedByTwoLiveWindowsKeepsWorkingAfterOneIsDestroyed()
+		{
+			var services = new ServiceCollection();
+			services.AddSingleton<SharedPage>();
+			var provider = services.BuildServiceProvider();
+			var page = provider.GetRequiredService<SharedPage>();
+
+			var first = CreateWindowWithSharedPage(provider, out var firstShell);
+			var second = CreateWindowWithSharedPage(provider, out var secondShell);
+			((IWindow)first).Created();
+			((IWindow)second).Created();
+
+			Assert.Same(page, GetShellPage(firstShell));
+			Assert.Same(page, GetShellPage(secondShell));
+			var secondHandlers = CountHandlersOwnedBy(page, secondShell);
+			Assert.True(secondHandlers > 0);
+
+			((IWindow)first).Destroying();
+
+			Assert.Equal(0, CountHandlersOwnedBy(page, firstShell));
+			Assert.Equal(secondHandlers, CountHandlersOwnedBy(page, secondShell));
+			Assert.Same(page, GetShellPage(secondShell));
+
+			page.Title = "Updated";
+			Assert.Equal("Updated", page.Title);
+		}
+
+		static int CountHandlersOwnedBy(BindableObject source, object owner)
+		{
+			var field = typeof(BindableObject).GetField(nameof(BindableObject.PropertyChanged), BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+			var handler = (Delegate)field?.GetValue(source);
+			return handler is null ? 0 : handler.GetInvocationList().Count(d => ReferenceEquals(d.Target, owner));
+		}
+
+		static IViewHandler CreateHandler(IServiceProvider services)
+		{
+			var mauiContext = Substitute.For<IMauiContext>();
+			mauiContext.Services.Returns(services);
+			var handler = Substitute.For<IViewHandler>();
+			handler.MauiContext.Returns(mauiContext);
+			return handler;
 		}
 
 		static Page GetShellPage(Shell shell) =>

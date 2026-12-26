@@ -12,6 +12,7 @@ namespace Microsoft.Maui.Controls
 		where TMenuItem : BaseMenuItem
 	{
 		int _flyoutDetails;
+		WeakReference<Page> _shellPage;
 		WeakReference<Page> _target;
 		List<WeakReference<Page>> _additionalTargets = new();
 		public MenuItemTracker()
@@ -212,7 +213,10 @@ namespace Microsoft.Maui.Controls
 				shell.Navigating += OnShellNavigating;
 
 				if (shell.GetCurrentShellPage() is Page currentShellPage)
+				{
+					_shellPage = new(currentShellPage);
 					RegisterChildPage(currentShellPage);
+				}
 
 				return;
 			}
@@ -237,6 +241,7 @@ namespace Microsoft.Maui.Controls
 			{
 				UnregisterChildPage(page);
 				RegisterChildPage(page);
+				_shellPage = new(page);
 			}
 
 			EmitCollectionChanged();
@@ -265,8 +270,10 @@ namespace Microsoft.Maui.Controls
 				shell.Navigated -= OnShellNavigated;
 				shell.Navigating -= OnShellNavigating;
 
-				if (shell.GetCurrentShellPage() is Page currentShellPage)
-					UnregisterChildPage(currentShellPage);
+				if (_shellPage is not null && _shellPage.TryGetTarget(out var shellPage))
+					UnregisterChildPage(shellPage);
+
+				_shellPage = null;
 
 				return;
 			}
