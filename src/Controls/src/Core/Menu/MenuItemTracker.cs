@@ -212,11 +212,7 @@ namespace Microsoft.Maui.Controls
 				shell.Navigated += OnShellNavigated;
 				shell.Navigating += OnShellNavigating;
 
-				if (shell.GetCurrentShellPage() is Page currentShellPage)
-				{
-					_shellPage = new(currentShellPage);
-					RegisterChildPage(currentShellPage);
-				}
+				TrackShellPage(shell.GetCurrentShellPage());
 
 				return;
 			}
@@ -231,20 +227,26 @@ namespace Microsoft.Maui.Controls
 
 		void OnShellNavigating(object sender, ShellNavigatingEventArgs e)
 		{
-			if (((Shell)sender).GetCurrentShellPage() is Page page)
-				UnregisterChildPage(page);
+			TrackShellPage(null);
 		}
 
 		void OnShellNavigated(object sender, ShellNavigatedEventArgs e)
 		{
-			if (((Shell)sender).GetCurrentShellPage() is Page page)
+			TrackShellPage(((Shell)sender).GetCurrentShellPage());
+			EmitCollectionChanged();
+		}
+
+		void TrackShellPage(Page page)
+		{
+			if (_shellPage is not null && _shellPage.TryGetTarget(out var previousPage))
+				UnregisterChildPage(previousPage);
+
+			_shellPage = null;
+			if (page is not null)
 			{
-				UnregisterChildPage(page);
 				RegisterChildPage(page);
 				_shellPage = new(page);
 			}
-
-			EmitCollectionChanged();
 		}
 
 		void UnregisterChildPage(Page page)
@@ -271,11 +273,7 @@ namespace Microsoft.Maui.Controls
 			{
 				shell.Navigated -= OnShellNavigated;
 				shell.Navigating -= OnShellNavigating;
-
-				if (_shellPage is not null && _shellPage.TryGetTarget(out var shellPage))
-					UnregisterChildPage(shellPage);
-
-				_shellPage = null;
+				TrackShellPage(null);
 
 				return;
 			}

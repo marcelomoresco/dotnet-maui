@@ -228,6 +228,38 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 		}
 
 		[Fact]
+		public void SwitchingTabsAfterPageTransferUntracksSharedPage()
+		{
+			var services = new ServiceCollection();
+			services.AddSingleton<SharedPage>();
+			using var provider = services.BuildServiceProvider();
+			var first = CreateWindowWithSharedPage(provider, out var firstShell);
+			var second = CreateWindowWithSharedPage(provider, out var secondShell);
+			var tabBar = firstShell.CurrentItem;
+			var nextPage = new ContentPage();
+			tabBar.Items.Add(new ShellContent { Content = nextPage });
+			((IWindow)first).Created();
+			((IWindow)second).Created();
+			var sharedPage = GetShellPage(firstShell);
+			var tracker = new ToolbarTracker { Target = firstShell };
+			var changes = 0;
+			tracker.CollectionChanged += (_, _) => changes++;
+
+			sharedPage.ToolbarItems.Add(new ToolbarItem());
+			Assert.Equal(1, changes);
+			Assert.Same(sharedPage, GetShellPage(secondShell));
+			Assert.Null(firstShell.CurrentPage);
+
+			tabBar.CurrentItem = tabBar.Items[1];
+			Assert.Same(nextPage, firstShell.CurrentPage);
+			changes = 0;
+			sharedPage.ToolbarItems.Add(new ToolbarItem());
+			Assert.Equal(0, changes);
+			nextPage.ToolbarItems.Add(new ToolbarItem());
+			Assert.Equal(1, changes);
+		}
+
+		[Fact]
 		public void PageSharedByTwoLiveWindowsKeepsWorkingAfterOneIsDestroyed()
 		{
 			var services = new ServiceCollection();
