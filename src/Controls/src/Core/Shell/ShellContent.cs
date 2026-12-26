@@ -312,6 +312,12 @@ namespace Microsoft.Maui.Controls
 
 				if (value is not null && value.Parent != this)
 				{
+					if (_createdViaService && value.Parent is ShellContent previousOwner &&
+						previousOwner._createdViaService && previousOwner._contentCache == value)
+					{
+						previousOwner.ContentCache = null;
+					}
+
 					AddLogicalChild(value);
 
 					if (_createdViaService)

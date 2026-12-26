@@ -180,14 +180,26 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 
 			Assert.Same(page, GetShellPage(firstShell));
 			Assert.Same(page, GetShellPage(secondShell));
+			var firstContent = firstShell.CurrentItem.CurrentItem.CurrentItem;
+			var secondContent = secondShell.CurrentItem.CurrentItem.CurrentItem;
+			Assert.Null(firstShell.CurrentPage);
+			Assert.Null(firstShell.CurrentItem.CurrentItem.DisplayedPage);
+			Assert.DoesNotContain(page, firstContent.LogicalChildrenInternal);
+			Assert.Same(secondContent, page.Parent);
+			Assert.Same(page, secondShell.CurrentPage);
+			var pageHandler = CreateHandler(provider);
+			page.Handler = pageHandler;
 			var secondHandlers = CountHandlersOwnedBy(page, secondShell);
 			Assert.True(secondHandlers > 0);
 
 			((IWindow)first).Destroying();
+			// Windows disconnects the closed root's visual tree during Destroying.
+			firstShell.DisconnectHandlers();
 
 			Assert.Equal(0, CountHandlersOwnedBy(page, firstShell));
 			Assert.Equal(secondHandlers, CountHandlersOwnedBy(page, secondShell));
-			Assert.Same(page, GetShellPage(secondShell));
+			pageHandler.DidNotReceive().DisconnectHandler();
+			Assert.Same(page, secondShell.CurrentPage);
 
 			page.Title = "Updated";
 			Assert.Equal("Updated", page.Title);
