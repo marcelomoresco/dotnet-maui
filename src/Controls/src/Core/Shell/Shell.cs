@@ -1997,11 +1997,15 @@ namespace Microsoft.Maui.Controls
 		internal PropertyChangedEventHandler CurrentPagePropertyChanged;
 
 		WeakReference<Page> _trackedCurrentPage;
+		internal bool IsCurrentPageTrackingSuspended { get; private set; }
 
 		void TrackCurrentPage(Page page)
 		{
 			if (_trackedCurrentPage is not null && _trackedCurrentPage.TryGetTarget(out var tracked))
 				tracked.PropertyChanged -= OnCurrentPagePropertyChanged;
+			if (IsCurrentPageTrackingSuspended)
+				page = null;
+
 			page?.PropertyChanged -= OnCurrentPagePropertyChanged;
 			_trackedCurrentPage = page is null ? null : new WeakReference<Page>(page);
 			page?.PropertyChanged += OnCurrentPagePropertyChanged;
@@ -2009,6 +2013,7 @@ namespace Microsoft.Maui.Controls
 
 		internal void SetCurrentPageTracking(bool track)
 		{
+			IsCurrentPageTrackingSuspended = !track;
 			TrackCurrentPage(track ? CurrentPage : null);
 
 			if (Toolbar is ShellToolbar shellToolbar)

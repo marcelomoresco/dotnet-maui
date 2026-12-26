@@ -265,6 +265,8 @@ namespace Microsoft.Maui.Controls
 			if (page is FlyoutPage)
 				_flyoutDetails--;
 
+			((ObservableCollection<TMenuItem>)GetMenuItems(page)).CollectionChanged -= OnCollectionChanged;
+
 			if (page is Shell shell)
 			{
 				shell.Navigated -= OnShellNavigated;
@@ -278,7 +280,6 @@ namespace Microsoft.Maui.Controls
 				return;
 			}
 
-			((ObservableCollection<TMenuItem>)GetMenuItems(page)).CollectionChanged -= OnCollectionChanged;
 			page.Descendants().OfType<Page>().ForEach(UnregisterChildPage);
 
 			page.DescendantAdded -= OnChildAdded;

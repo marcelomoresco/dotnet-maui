@@ -166,6 +166,35 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 		}
 
 		[Fact]
+		public void ShellHandlerChangeAfterWindowDestroyDoesNotRestoreToolbarTracking()
+		{
+			var services = new ServiceCollection();
+			services.AddSingleton<SharedPage>();
+			using var provider = services.BuildServiceProvider();
+			var window = CreateWindowWithSharedPage(provider, out var shell);
+			var page = GetShellPage(shell);
+			var toolbar = Assert.IsType<ShellToolbar>(shell.Toolbar);
+			var toolbarItem = new ToolbarItem { Text = "Shared" };
+			page.ToolbarItems.Add(toolbarItem);
+			((IWindow)window).Created();
+			Assert.Same(page, toolbar.CurrentPage);
+			Assert.Contains(toolbarItem, toolbar.ToolbarItems);
+
+			((IWindow)window).Destroying();
+			shell.Handler = null;
+
+			Assert.Same(page, shell.CurrentPage);
+			Assert.Null(toolbar.CurrentPage);
+			Assert.Empty(toolbar.ToolbarItems);
+			Assert.Equal(0, CountHandlersOwnedBy(page, toolbar));
+
+			shell.Handler = CreateHandler(provider);
+			((IWindow)window).Created();
+			Assert.Same(page, toolbar.CurrentPage);
+			Assert.Contains(toolbarItem, toolbar.ToolbarItems);
+		}
+
+		[Fact]
 		public void PageSharedByTwoLiveWindowsKeepsWorkingAfterOneIsDestroyed()
 		{
 			var services = new ServiceCollection();

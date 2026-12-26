@@ -58,11 +58,18 @@ namespace Microsoft.Maui.Controls
 				_currentPage.PropertyChanged -= OnCurrentPagePropertyChanged;
 
 			_currentPage = null;
+			UpdateBackbuttonBehavior();
 			_toolbarTracker.Target = null;
+#if WINDOWS
+			_menuBarTracker.Target = null;
+#endif
 		}
 
 		internal void ApplyChanges()
 		{
+			if (_shell.IsCurrentPageTrackingSuspended)
+				return;
+
 			var currentPage = _shell.GetCurrentShellPage();
 
 			if (_currentPage != currentPage)
