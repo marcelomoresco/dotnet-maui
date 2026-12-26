@@ -195,6 +195,39 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 		}
 
 		[Fact]
+		public void TransferringBusyPageRaisesDisappearingInFirstWindow()
+		{
+			var services = new ServiceCollection();
+			services.AddSingleton<SharedPage>();
+			using var provider = services.BuildServiceProvider();
+			var page = provider.GetRequiredService<SharedPage>();
+			var appeared = false;
+			page.Appearing += (_, _) => appeared = true;
+			var first = CreateWindowWithSharedPage(provider, out var firstShell);
+			var second = CreateWindowWithSharedPage(provider, out var secondShell);
+			var app = new Application();
+			app.AddWindow(first);
+			app.AddWindow(second);
+			((IWindow)first).Created();
+			((IWindow)second).Created();
+			Assert.Same(page, GetShellPage(firstShell));
+			page.SendAppearing();
+			Assert.True(appeared);
+			page.IsBusy = true;
+			var disappearing = 0;
+			page.Disappearing += (_, _) =>
+			{
+				Assert.Same(first, page.Window);
+				disappearing++;
+			};
+
+			Assert.Same(page, GetShellPage(secondShell));
+			Assert.Equal(1, disappearing);
+			Assert.Null(firstShell.CurrentPage);
+			Assert.Same(second, page.Window);
+		}
+
+		[Fact]
 		public void PageSharedByTwoLiveWindowsKeepsWorkingAfterOneIsDestroyed()
 		{
 			var services = new ServiceCollection();
