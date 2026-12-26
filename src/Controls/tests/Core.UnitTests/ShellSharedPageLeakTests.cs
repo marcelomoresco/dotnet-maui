@@ -120,6 +120,32 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 		}
 
 		[Fact]
+		public void ReplacingWindowRootMovesCurrentPageTrackingOffAndBackOntoShell()
+		{
+			var page = new ContentPage();
+			var shell = new Shell();
+			shell.Items.Add(new ShellContent { Content = page });
+			var window = new Window(shell);
+			((IWindow)window).Created();
+
+			var itemHandler = Substitute.For<IViewHandler>();
+			shell.CurrentItem.Handler = itemHandler;
+			itemHandler.ClearReceivedCalls();
+			Shell.SetTabBarIsVisible(page, false);
+			itemHandler.Received().UpdateValue(Shell.TabBarIsVisibleProperty.PropertyName);
+
+			window.Page = new ContentPage();
+			Assert.Equal(0, CountHandlersOwnedBy(page, shell));
+			Shell.SetTabBarIsVisible(page, true);
+
+			window.Page = shell;
+			Assert.Same(page, shell.CurrentPage);
+			itemHandler.ClearReceivedCalls();
+			Shell.SetTabBarIsVisible(page, false);
+			itemHandler.Received().UpdateValue(Shell.TabBarIsVisibleProperty.PropertyName);
+		}
+
+		[Fact]
 		public void PageSharedByTwoLiveWindowsKeepsWorkingAfterOneIsDestroyed()
 		{
 			var services = new ServiceCollection();

@@ -746,7 +746,7 @@ namespace Microsoft.Maui.Controls
 			{
 				oldPage.ResetRootPageLoad();
 				_menuBarTracker.Target = null;
-			(Page as Shell)?.SetCurrentPageTracking(false);
+				(oldPage as Shell)?.SetCurrentPageTracking(false);
 				_visualChildren.Remove(oldPage);
 				RemoveLogicalChild(oldPage);
 				oldPage.HandlerChanged -= OnPageHandlerChanged;
@@ -781,6 +781,7 @@ namespace Microsoft.Maui.Controls
 			if (newPage is Shell newShell)
 			{
 				newShell.PropertyChanged += ShellPropertyChanged;
+				newShell.SetCurrentPageTracking(!IsDestroyed);
 			}
 
 			if (oldPage?.IsLoaded == true)
