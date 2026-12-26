@@ -305,9 +305,9 @@ namespace Microsoft.Maui.Controls
 				_contentCache = value;
 				if (oldCache != null)
 				{
-					RemoveLogicalChild(oldCache);
 					oldCache.Unloaded -= OnPageUnloaded;
 					oldCache.ParentChanged -= OnPageParentChanged;
+					RemoveLogicalChild(oldCache);
 				}
 
 				if (value is not null && value.Parent != this)
@@ -398,11 +398,11 @@ namespace Microsoft.Maui.Controls
 
 		void OnPageParentChanged(object sender, EventArgs e)
 		{
-			if (_contentCache is null || _contentCache.Parent == this)
+			if (sender is not Page page || page != _contentCache || page.Parent == this)
 				return;
 
-			_contentCache.Unloaded -= OnPageUnloaded;
-			_contentCache.ParentChanged -= OnPageParentChanged;
+			page.Unloaded -= OnPageUnloaded;
+			page.ParentChanged -= OnPageParentChanged;
 			_contentCache = null;
 		}
 

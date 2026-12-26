@@ -146,6 +146,26 @@ namespace Microsoft.Maui.Controls.Core.UnitTests
 		}
 
 		[Fact]
+		public void ReplacingTemplatedServicePageWithExplicitContentKeepsNewCurrentPage()
+		{
+			var services = new ServiceCollection();
+			services.AddSingleton<SharedPage>();
+			using var provider = services.BuildServiceProvider();
+			var window = CreateWindowWithSharedPage(provider, out var shell);
+			var oldPage = GetShellPage(shell);
+			var content = shell.CurrentItem.CurrentItem.CurrentItem;
+			var replacement = new ContentPage();
+
+			content.ContentTemplate = null;
+			content.Content = replacement;
+
+			Assert.Null(oldPage.Parent);
+			Assert.Same(content, replacement.Parent);
+			Assert.Same(replacement, shell.CurrentPage);
+			GC.KeepAlive(window);
+		}
+
+		[Fact]
 		public void PageSharedByTwoLiveWindowsKeepsWorkingAfterOneIsDestroyed()
 		{
 			var services = new ServiceCollection();
