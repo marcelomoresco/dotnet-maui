@@ -307,6 +307,7 @@ namespace Microsoft.Maui.Controls
 				{
 					RemoveLogicalChild(oldCache);
 					oldCache.Unloaded -= OnPageUnloaded;
+					oldCache.ParentChanged -= OnPageParentChanged;
 				}
 
 				if (value is not null && value.Parent != this)
@@ -316,6 +317,7 @@ namespace Microsoft.Maui.Controls
 					if (_createdViaService)
 					{
 						value.Unloaded += OnPageUnloaded;
+						value.ParentChanged += OnPageParentChanged;
 					}
 				}
 
@@ -361,6 +363,7 @@ namespace Microsoft.Maui.Controls
 			if (_contentCache is not null)
 			{
 				_contentCache.Unloaded -= OnPageUnloaded;
+				_contentCache.ParentChanged -= OnPageParentChanged;
 				RemoveLogicalChild(_contentCache);
 			}
 
@@ -392,6 +395,16 @@ namespace Microsoft.Maui.Controls
 		}
 
 		void OnPageUnloaded(object sender, EventArgs e) => EvaluateDisconnect();
+
+		void OnPageParentChanged(object sender, EventArgs e)
+		{
+			if (_contentCache is null || _contentCache.Parent == this)
+				return;
+
+			_contentCache.Unloaded -= OnPageUnloaded;
+			_contentCache.ParentChanged -= OnPageParentChanged;
+			_contentCache = null;
+		}
 
 		public static implicit operator ShellContent(TemplatedPage page)
 		{

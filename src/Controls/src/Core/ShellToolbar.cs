@@ -52,6 +52,15 @@ namespace Microsoft.Maui.Controls
 #endif
 		}
 
+		internal void ReleaseCurrentPage()
+		{
+			if (_currentPage != null)
+				_currentPage.PropertyChanged -= OnCurrentPagePropertyChanged;
+
+			_currentPage = null;
+			_toolbarTracker.Target = null;
+		}
+
 		internal void ApplyChanges()
 		{
 			var currentPage = _shell.GetCurrentShellPage();

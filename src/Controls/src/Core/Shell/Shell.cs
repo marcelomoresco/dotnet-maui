@@ -1996,6 +1996,25 @@ namespace Microsoft.Maui.Controls
 
 		internal PropertyChangedEventHandler CurrentPagePropertyChanged;
 
+		internal void SetCurrentPageTracking(bool track)
+		{
+			var page = CurrentPage;
+			if (page is not null)
+			{
+				page.PropertyChanged -= OnCurrentPagePropertyChanged;
+				if (track)
+					page.PropertyChanged += OnCurrentPagePropertyChanged;
+			}
+
+			if (Toolbar is ShellToolbar shellToolbar)
+			{
+				if (track)
+					shellToolbar.ApplyChanges();
+				else
+					shellToolbar.ReleaseCurrentPage();
+			}
+		}
+
 		void OnCurrentPagePropertyChanged(object sender, PropertyChangedEventArgs e)
 		{
 			CurrentPagePropertyChanged?.Invoke(this, e);

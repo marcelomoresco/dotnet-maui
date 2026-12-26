@@ -264,6 +264,10 @@ namespace Microsoft.Maui.Controls
 			{
 				shell.Navigated -= OnShellNavigated;
 				shell.Navigating -= OnShellNavigating;
+
+				if (shell.GetCurrentShellPage() is Page currentShellPage)
+					UnregisterChildPage(currentShellPage);
+
 				return;
 			}
 
