@@ -1025,9 +1025,12 @@ namespace Microsoft.Maui.DeviceTests
 				references.Add(new(firstShell.Handler));
 				references.Add(new(firstWindow));
 				references.Add(new(firstWindow.Handler));
+#if !WINDOWS
 				((IWindow)firstWindow).Destroying();
+#endif
 			});
 
+			Assert.True(firstWindow.IsDestroyed);
 			firstShell = null;
 			firstWindow = null;
 
